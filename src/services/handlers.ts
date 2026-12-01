@@ -72,6 +72,21 @@ async function body<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
     );
   return result.data;
 }
+// CSRF guard for state-changing requests. Browsers always send Origin on cross-site POSTs, so a mismatch means
+// another site is driving the user's browser. Requests without Origin (curl, tests, server-to-server) pass.
+// Behind a reverse proxy it must forward Host (or X-Forwarded-Host) unchanged.
+function sameOrigin(request: Request) {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return true;
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
 export function createHandlers(deps: {
   db: () => Promise<Db>;
   fetch?: typeof fetch;
@@ -91,6 +106,7 @@ export function createHandlers(deps: {
     const json = (data: unknown, status = 200) =>
       Response.json(data, { status, headers: { "x-request-id": requestId } });
     try {
+      if (!sameOrigin(request)) throw new HttpError(403, "forbidden_origin");
       const result = await job(log);
       if (!(result instanceof Response)) return json(result);
       result.headers.set("x-request-id", requestId);
