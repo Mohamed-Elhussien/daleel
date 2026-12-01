@@ -9,3 +9,6 @@ test-results
 playwright-report
 tsconfig.tsbuildinfo
 .git
+.github
+docs/diagrams
+docs/screenshots

@@ -1,21 +1,28 @@
 # Usage:
-#   docker compose up --build              # recorded demo, no key needed (http://localhost:3000)
-#   MODEL_API_KEY=... DEMO_REPLAY=0 docker compose up --build   # live Muse Spark with your own key
+#   docker compose up --build                                   # recorded demo, no key needed (http://localhost:3000)
+#   MODEL_API_KEY=... DEMO_REPLAY=0 docker compose up --build   # live model with your own key
+#   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up --build   # + C++ sandbox (see that file)
+#
+# The port is bound to 127.0.0.1 on purpose: put a reverse proxy (Caddy, Nginx, your host's router) in front
+# for HTTPS. Rate limiting reads X-Forwarded-For, so it must be exactly one trusted proxy.
 services:
   daleel:
     build: .
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       DEMO_REPLAY: ${DEMO_REPLAY:-1}
       MODEL_API_KEY: ${MODEL_API_KEY:-}
-      RUNNER_PROVIDER: ${RUNNER_PROVIDER:-local}
+      RUNNER_PROVIDER: ${RUNNER_PROVIDER:-none}
       DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-10}
-    # bubblewrap needs user namespaces; Docker's default seccomp/AppArmor profiles block them.
-    # These relax only the syscall filter for this container (no --privileged, no host mounts).
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Set to 0 in production so the demo team is not seeded into your real database.
+      SEED_DEMO_TEAM: ${SEED_DEMO_TEAM:-1}
     security_opt:
-      - seccomp=unconfined
-      - apparmor=unconfined
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     volumes:
       - daleel-data:/app/data
 volumes:

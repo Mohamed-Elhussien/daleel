@@ -1,0 +1,19 @@
+# Opt-in override that turns on the C++ sandbox (counterexample verification).
+#   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up --build
+#
+# SECURITY: bubblewrap needs user namespaces, which Docker's default seccomp/AppArmor profiles block,
+# so this runs the WHOLE web container with those profiles off, and student code runs next to the app,
+# its database and its secrets. Use it for demos and private deployments only. For a public launch,
+# run the sandbox as a separate service with no secrets (or use a hosted judge) instead.
+# Check the startup log: it prints a warning if the sandbox could not start (bwrap/g++ missing or blocked).
+services:
+  daleel:
+    build:
+      context: .
+      args:
+        WITH_SANDBOX: "1"
+    environment:
+      RUNNER_PROVIDER: local
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
