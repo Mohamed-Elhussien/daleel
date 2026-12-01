@@ -16,7 +16,7 @@ import { SessionSchema, startSession } from "./session";
 import { createTeam, InviteSchema, joinTeam, teamStats } from "./teams";
 import { demoSession } from "./demo-service";
 import { HttpError } from "./http-error";
-import { launchLimits, limitModelCalls } from "./abuse-limits";
+import { launchLimits, limitModelCalls, limitRequests } from "./abuse-limits";
 import { defaultCfApi, guardContest } from "./contest-guard";
 import { resolveProblem } from "./problem-service";
 import {
@@ -114,7 +114,10 @@ export function createHandlers(deps: {
     });
   return {
     session: (request: Request) =>
-      run(request, async () => startSession(await deps.db(), await body(request, SessionSchema))),
+      run(request, async () => {
+        limitRequests(request, "session");
+        return startSession(await deps.db(), await body(request, SessionSchema));
+      }),
     createTeam: (request: Request) =>
       run(request, async () => {
         const { name } = await body(request, teamSchema);
@@ -140,6 +143,7 @@ export function createHandlers(deps: {
       }),
     resolve: (request: Request) =>
       run(request, async (log) => {
+        limitRequests(request, "resolve");
         const input = await body(request, resolveSchema);
         return {
           problem: await resolveProblem(input, {

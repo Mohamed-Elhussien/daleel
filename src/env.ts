@@ -61,6 +61,9 @@ export const MetaEnvSchema = z.object({
 export const LimitsEnvSchema = z.object({
   MAX_ATTEMPTS_PER_USER_PER_DAY: z.coerce.number().int().positive().default(10),
   IP_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(30),
+  // Per-IP limits for the endpoints that do not call the model (login and problem intake).
+  SESSION_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
+  RESOLVE_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(60),
   // Bearer token for /api/admin/stats; empty = the endpoint answers 404.
   ADMIN_TOKEN: z.string().default(""),
 });

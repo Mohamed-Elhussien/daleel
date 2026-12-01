@@ -13,6 +13,7 @@ if (!env.success) throw new Error("SESSION_SECRET must contain at least 32 chara
 const secret = env.data.SESSION_SECRET || randomBytes(32).toString("hex");
 if (!env.data.SESSION_SECRET)
   console.warn({ requestId: "startup", code: "session_secret_generated" });
+const SESSION_MAX_AGE_S = 60 * 60 * 24 * 30;
 export function signSession(userId: string) {
   return `${userId}.${createHmac("sha256", secret).update(userId).digest("base64url")}`;
 }
@@ -54,7 +55,7 @@ export async function startSession(db: Db, input: z.infer<typeof SessionSchema>)
   });
   return Response.json(data, {
     headers: {
-      "set-cookie": `daleel_session=${signSession(data.user.id)}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
+      "set-cookie": `daleel_session=${signSession(data.user.id)}; Path=/; Max-Age=${SESSION_MAX_AGE_S}; HttpOnly; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`,
     },
   });
 }

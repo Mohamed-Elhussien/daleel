@@ -15,7 +15,13 @@ export async function tempDb(): Promise<{ db: Db; url: string; cleanup: () => vo
     url,
     cleanup: () => {
       close();
-      rmSync(dir, { recursive: true, force: true });
+      try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      } catch (error) {
+        // Windows can keep the SQLite file locked for a moment after close(). A leftover temp dir is harmless.
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== "EPERM" && code !== "EBUSY") throw error;
+      }
     },
   };
 }

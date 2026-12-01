@@ -47,3 +47,21 @@ export function limitModelCalls(request: Request) {
   shared ??= launchLimits();
   shared.ip.hit(ip);
 }
+
+type Bucket = "session" | "resolve";
+const buckets = new Map<Bucket, ReturnType<typeof createRateLimiter>>();
+/** Per-IP limit for endpoints that do not call the model (login, problem intake). Local requests are not limited. */
+export function limitRequests(request: Request, bucket: Bucket) {
+  const ip = clientIp(request);
+  if (!ip) return;
+  let limiter = buckets.get(bucket);
+  if (!limiter) {
+    const env = LimitsEnvSchema.parse(process.env);
+    limiter = createRateLimiter({
+      limit: bucket === "session" ? env.SESSION_RATE_LIMIT_PER_HOUR : env.RESOLVE_RATE_LIMIT_PER_HOUR,
+      windowMs: 3600000,
+    });
+    buckets.set(bucket, limiter);
+  }
+  limiter.hit(`${bucket}:${ip}`);
+}
