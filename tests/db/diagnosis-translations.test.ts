@@ -61,6 +61,6 @@ it("upgrades the 0002 database with a per-locale diagnosis cache and keeps legac
     ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/FOREIGN KEY/) } });
   } finally {
     close();
-    rmSync(dir, { recursive: true, force: true });
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may keep the SQLite file locked; a leftover temp dir is harmless */ }
   }
 });

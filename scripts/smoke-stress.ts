@@ -108,7 +108,7 @@ export async function runSmokeStress(
     return 1;
   } finally {
     store?.close();
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    if (dir) try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may keep the SQLite file locked; a leftover temp dir is harmless */ }
   }
 }
 
